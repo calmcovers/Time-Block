@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6366f1" />
+    <title>TempoBlock — Voice Time-Block Planner</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">⏱</div>
+          <div>
+            <h1>TempoBlock</h1>
+            <p class="brand-sub">Offline Voice Time-Blocking &amp; Analytics</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="mode-pill-btn" class="pill-btn" type="button" title="Toggle Split vs Whole mode">
+            Mode: <strong id="mode-pill-label">Split</strong>
+          </button>
+          <button id="quick-slot-btn" class="btn btn-secondary" type="button">+ Slot</button>
+          <button id="open-settings-btn" class="btn btn-secondary" type="button">Settings</button>
+        </div>
+      </header>
+
+      <nav class="nav-tabs" aria-label="Main Navigation">
+        <button class="nav-tab is-active" data-tab="calendar" type="button">
+          <span class="nav-icon">📅</span>
+          <span>Week Calendar</span>
+        </button>
+        <button class="nav-tab" data-tab="bot" type="button">
+          <span class="nav-icon">🎙️</span>
+          <span>Bot &amp; Tasks</span>
+        </button>
+        <button class="nav-tab" data-tab="reports" type="button">
+          <span class="nav-icon">📊</span>
+          <span>Reports</span>
+        </button>
+      </nav>
+
+      <main class="main-content">
+        <section id="tab-calendar" class="tab-panel is-active"></section>
+        <section id="tab-bot" class="tab-panel"></section>
+        <section id="tab-reports" class="tab-panel"></section>
+      </main>
+    </div>
+
+    <!-- Modal Root for Stop Remaining Effort, Add Slot, Settings -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-card" class="modal-card"></div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
