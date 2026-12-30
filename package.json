@@ -1,0 +1,21 @@
+{
+  "name": "voice-timeblock-planner",
+  "version": "0.1.0",
+  "description": "Offline-first PWA prototype for voice-driven time blocking, dynamic weekly calendar, stop-time remaining-effort tracking, and month-end analytics.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": [
+    "todo",
+    "time-blocking",
+    "voice",
+    "calendar",
+    "pwa",
+    "offline-first",
+    "analytics"
+  ],
+  "license": "MIT"
+}
