@@ -126,6 +126,52 @@ export function logTaskSession(
 }
 
 /**
+ * Log off-list / unplanned work inside a specific day/slot WITHOUT adding it to `state.tasks`.
+ * Records worked duration against preset daily availability and deducts capacity from `slotId`.
+ */
+export function logUnplannedWorkSession(
+  state,
+  { title, workedSessionMins, nowDate = new Date(), targetDateStr = null, slotId = null }
+) {
+  const cleanTitle = (title || 'Unplanned work').trim() || 'Unplanned work';
+  const worked = Math.max(1, Math.round(Number(workedSessionMins) || 0));
+  const iso = nowDate.toISOString();
+
+  const logDate = targetDateStr || toLocalDateString(nowDate);
+  const logMonth = logDate.slice(0, 7);
+  const dayAvailableMins = getDayPresetAvailabilityMins(state.slots, logDate);
+  const dayWorkedBefore = getDayWorkedMins(state.workLogs, logDate);
+  const dayWorkedTotalMins = dayWorkedBefore + worked;
+
+  const logRow = {
+    logId: uid('log'),
+    date: logDate,
+    month: logMonth,
+    slotId: slotId || null,
+    taskId: uid('unplanned'),
+    taskTitle: cleanTitle,
+    priority: 'Unplanned',
+    initialEffortMins: worked,
+    remainingBeforeMins: worked,
+    workedSessionMins: worked,
+    remainingAfterMins: 0,
+    dynamicTotalAfterMins: worked,
+    dayAvailableMins,
+    dayWorkedTotalMins,
+    outcome: 'Unplanned',
+    loggedAt: iso,
+  };
+
+  return {
+    state: {
+      ...state,
+      workLogs: [logRow, ...state.workLogs],
+    },
+    logRow,
+  };
+}
+
+/**
  * Mark all active incomplete tasks as `allotted: true` so the scheduler places them
  * onto days that have preset availability slots.
  */

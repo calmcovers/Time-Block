@@ -9,6 +9,7 @@ import {
   createSlotRecord,
   createTaskRecord,
   logTaskSession,
+  logUnplannedWorkSession,
   markAllActiveTasksAllotted,
 } from '../src/core/state.js';
 import { buildMonthlyReport, workLogsToCsv } from '../src/core/analytics.js';
@@ -364,4 +365,90 @@ test('pull validator strictly rejects uninitialized or malformed Google Sheets',
       ),
     /Invalid sheet standard in "Tasks_Master"/
   );
+});
+
+test('logs unplanned off-list work without polluting tasks, deducts slot capacity, and validates on Sheet pull', () => {
+  const baseDate = new Date(2026, 11, 30, 10, 0, 0);
+  const today = toLocalDateString(baseDate);
+  const month = toLocalMonthString(baseDate);
+  const slot = createSlotRecord({ date: today, startMins: 10 * 60, endMins: 12 * 60, label: 'Focus' });
+
+  let state = createEmptyState();
+  state = {
+    ...state,
+    slots: [slot],
+    tasks: [createTaskRecord({ title: 'Planned Feature', effortMins: 90, priority: 'High', allotted: true })],
+  };
+
+  const res = logUnplannedWorkSession(state, {
+    title: 'Unexpected family errand',
+    workedSessionMins: 40,
+    nowDate: baseDate,
+    targetDateStr: today,
+    slotId: slot.id,
+  });
+  state = res.state;
+
+  // Task pool unchanged (does NOT pollute Tasks_Master)
+  assert.equal(state.tasks.length, 1);
+  assert.equal(res.logRow.priority, 'Unplanned');
+  assert.equal(res.logRow.outcome, 'Unplanned');
+  assert.equal(res.logRow.dayAvailableMins, 120);
+  assert.equal(res.logRow.dayWorkedTotalMins, 40);
+
+  // Slot remaining capacity reduced from 120m to 80m (10:40..12:00)
+  const schedule = buildWeeklySchedule({
+    tasks: state.tasks,
+    slots: state.slots,
+    workLogs: state.workLogs,
+    now: { date: today, mins: 10 * 60 },
+    mode: 'split',
+    startDate: today,
+  });
+  assert.equal(schedule.blocks[0].startMins, 10 * 60 + 40);
+  assert.equal(schedule.blocks[0].durationMins, 80);
+
+  // Analytics pie chart includes Unplanned slice
+  const report = buildMonthlyReport(state.workLogs, schedule.summary, month);
+  const unplannedSlice = report.charts.priorityPie.find((s) => s.label === 'Unplanned');
+  assert.equal(unplannedSlice.value, 40);
+
+  // Sheet pull validator accepts Unplanned priority and outcome cleanly
+  const { payload } = buildSheetSyncPayload({
+    state,
+    report,
+    selectedMonth: month,
+    sheetUrl: 'https://docs.google.com/spreadsheets/d/1UnplannedSheetTest123456789/edit',
+  });
+  const validated = validateAndParsePulledSheetData(
+    {
+      ok: true,
+      sheetId: '1UnplannedSheetTest123456789',
+      logsTabName: `${month}_Logs`,
+      tasksMaster: payload.tasksMaster,
+      weeklySlots: payload.weeklySlots,
+      workLogs: {
+        headers: WORK_LOGS_HEADERS,
+        rows: payload.logsToAppend.map((r) => [
+          r.logId,
+          r.date,
+          r.month,
+          r.taskTitle,
+          r.priority,
+          r.initialEffortMins,
+          r.remainingBeforeMins,
+          r.workedSessionMins,
+          r.remainingAfterMins,
+          r.dynamicTotalAfterMins,
+          r.dayAvailableMins,
+          r.dayWorkedTotalMins,
+          r.outcome,
+          r.loggedAt,
+        ]),
+      },
+    },
+    { expectedSheetId: '1UnplannedSheetTest123456789' }
+  );
+  assert.equal(validated.warnings.length, 0);
+  assert.equal(validated.workLogs[0].priority, 'Unplanned');
 });

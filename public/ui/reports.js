@@ -50,7 +50,7 @@ export function renderReportsTab(container, { state, months, report, filterPrior
                 <td>${r.dynamicTotalAfterMins}m <span class="day-meta">(${deltaText})</span></td>
                 <td>${dayWorked}m / ${dayAvail}m</td>
                 <td><span class="tag" style="color:${
-                  r.outcome === 'Completed' ? '#86efac' : '#ddd6fe'
+                  r.outcome === 'Completed' ? '#86efac' : r.outcome === 'Unplanned' ? '#cbd5e1' : '#ddd6fe'
                 }">${escapeHtml(r.outcome)}</span></td>
               </tr>
             `;
@@ -72,6 +72,7 @@ export function renderReportsTab(container, { state, months, report, filterPrior
           <option value="High" ${filterPriority === 'High' ? 'selected' : ''}>High</option>
           <option value="Medium" ${filterPriority === 'Medium' ? 'selected' : ''}>Medium</option>
           <option value="Low" ${filterPriority === 'Low' ? 'selected' : ''}>Low</option>
+          <option value="Unplanned" ${filterPriority === 'Unplanned' ? 'selected' : ''}>Unplanned</option>
         </select>
         <button id="export-csv-btn" class="btn btn-secondary btn-sm" type="button">Export CSV</button>
       </div>

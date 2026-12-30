@@ -406,6 +406,11 @@ select {
   color: #5eead4;
 }
 
+.tag-Unplanned {
+  background: rgba(100, 116, 139, 0.25);
+  color: #cbd5e1;
+}
+
 .tag-split {
   background: rgba(139, 92, 246, 0.2);
   color: #ddd6fe;

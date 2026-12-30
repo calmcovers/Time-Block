@@ -43,14 +43,16 @@ export function renderCalendarTab(container, { state, schedule, onAction }) {
     </div>
   `;
 
-  const taskSelectOptions = activeTasks
-    .map(
-      (t) =>
-        `<option value="${escapeHtml(t.id)}" data-rem="${t.remainingEffortMins}">${escapeHtml(t.title)} (${escapeHtml(
-          t.priority
-        )} · Rem ${t.remainingEffortMins}m)</option>`
-    )
-    .join('');
+  const taskSelectOptions =
+    `<option value="__unplanned__">+ Unplanned / Other work (not in to-do)</option>` +
+    activeTasks
+      .map(
+        (t) =>
+          `<option value="${escapeHtml(t.id)}" data-rem="${t.remainingEffortMins}">${escapeHtml(t.title)} (${escapeHtml(
+            t.priority
+          )} · Rem ${t.remainingEffortMins}m)</option>`
+      )
+      .join('');
 
   const daysHtml = dayGroups
     .map((day) => {
@@ -110,10 +112,7 @@ export function renderCalendarTab(container, { state, schedule, onAction }) {
                         })
                         .join('');
 
-                const manualSlotLogHtml =
-                  activeTasks.length === 0
-                    ? ''
-                    : `
+                const manualSlotLogHtml = `
                       <details class="slot-manual-log">
                         <summary>+ Log task done in this slot</summary>
                         <form class="slot-manual-form" data-slot-log-form data-date="${day.date}" data-slot-id="${escapeHtml(
@@ -122,12 +121,15 @@ export function renderCalendarTab(container, { state, schedule, onAction }) {
                           <select class="select-input" name="taskId" required>
                             ${taskSelectOptions}
                           </select>
+                          <div data-unplanned-wrap style="display:none;">
+                            <input class="text-input" name="unplannedTitle" type="text" placeholder="What did you do? (e.g. Unexpected call)" />
+                          </div>
                           <div class="slot-manual-inputs">
                             <div>
                               <span class="day-meta">Worked (m)</span>
                               <input class="text-input" name="workedMins" type="number" min="1" max="1440" value="30" required />
                             </div>
-                            <div>
+                            <div data-rem-wrap>
                               <span class="day-meta">Rem (m)</span>
                               <input class="text-input" name="remainingMins" type="number" min="0" max="1440" value="0" required />
                             </div>
@@ -283,10 +285,25 @@ export function renderCalendarTab(container, { state, schedule, onAction }) {
 
   container.querySelectorAll('[data-slot-log-form]').forEach((form) => {
     const select = form.querySelector('select[name="taskId"]');
+    const unplannedWrap = form.querySelector('[data-unplanned-wrap]');
+    const unplannedInput = form.querySelector('input[name="unplannedTitle"]');
+    const remWrap = form.querySelector('[data-rem-wrap]');
     const workedInput = form.querySelector('input[name="workedMins"]');
     const remInput = form.querySelector('input[name="remainingMins"]');
 
     const syncDefaultsFromTask = () => {
+      const isUnplanned = select?.value === '__unplanned__';
+      if (unplannedWrap) unplannedWrap.style.display = isUnplanned ? 'block' : 'none';
+      if (unplannedInput) unplannedInput.required = isUnplanned;
+      if (remWrap) remWrap.style.display = isUnplanned ? 'none' : 'block';
+      if (remInput) remInput.required = !isUnplanned;
+
+      if (isUnplanned) {
+        if (workedInput) workedInput.value = 30;
+        if (remInput) remInput.value = 0;
+        return;
+      }
+
       const opt = select?.selectedOptions?.[0];
       const rem = Number(opt?.dataset?.rem || 30);
       const defaultWorked = Math.min(30, rem);
@@ -298,6 +315,15 @@ export function renderCalendarTab(container, { state, schedule, onAction }) {
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (select?.value === '__unplanned__') {
+        onAction('manual-log-unplanned', {
+          date: form.dataset.date,
+          slotId: form.dataset.slotId,
+          title: unplannedInput?.value?.trim() || '',
+          workedMins: Number(workedInput?.value),
+        });
+        return;
+      }
       onAction('manual-log-slot', {
         date: form.dataset.date,
         slotId: form.dataset.slotId,

@@ -164,7 +164,7 @@ function syncMonthlyReportTab(ss, tabName, report) {
     const priorityChart = sheet
       .newChart()
       .setChartType(Charts.ChartType.PIE)
-      .addRange(sheet.getRange('A10:B13'))
+      .addRange(sheet.getRange('A10:B14'))
       .setPosition(3, 4, 0, 0)
       .setOption('title', report.month + ' — Worked Effort by Priority')
       .build();
@@ -172,7 +172,7 @@ function syncMonthlyReportTab(ss, tabName, report) {
     const outcomeChart = sheet
       .newChart()
       .setChartType(Charts.ChartType.PIE)
-      .addRange(sheet.getRange('A15:B17'))
+      .addRange(sheet.getRange('A16:B19'))
       .setPosition(18, 4, 0, 0)
       .setOption('title', report.month + ' — Session Outcomes')
       .build();

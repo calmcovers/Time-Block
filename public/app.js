@@ -20,6 +20,7 @@ import {
   createSlotRecord,
   createTaskRecord,
   logTaskSession,
+  logUnplannedWorkSession,
   markAllActiveTasksAllotted,
   normalizeState,
 } from './src/core/state.js';
@@ -700,6 +701,24 @@ function handleCalendarAction(action, payload) {
     showToast(
       `Auto-allotted ${schedule.blocks.length} block(s) across days with availability` +
         (schedule.unscheduled.length > 0 ? ` (${schedule.unscheduled.length} overflow)` : '')
+    );
+    renderAll();
+  } else if (action === 'manual-log-unplanned') {
+    const { date, slotId, title, workedMins } = payload;
+    if (!title || !Number.isFinite(workedMins) || workedMins <= 0) {
+      showToast('Enter what you did and valid worked minutes.');
+      return;
+    }
+    const res = logUnplannedWorkSession(state, {
+      title,
+      workedSessionMins: workedMins,
+      nowDate: new Date(),
+      targetDateStr: date,
+      slotId,
+    });
+    saveState(res.state);
+    showToast(
+      `Logged unplanned "${res.logRow.taskTitle}" (${res.logRow.workedSessionMins}m) — Day total: ${res.logRow.dayWorkedTotalMins}m / ${res.logRow.dayAvailableMins}m avail`
     );
     renderAll();
   } else if (action === 'manual-log-slot') {

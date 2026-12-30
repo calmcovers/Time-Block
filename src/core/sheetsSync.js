@@ -13,8 +13,9 @@ import { minsToTimeStr, parseLocalDate, timeStrToMins } from './time.js';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const VALID_PRIORITIES = new Set(['High', 'Medium', 'Low']);
+const VALID_LOG_PRIORITIES = new Set(['High', 'Medium', 'Low', 'Unplanned']);
 const VALID_STATUSES = new Set(['Pending', 'In Progress', 'Completed']);
-const VALID_OUTCOMES = new Set(['Completed', 'Stopped']);
+const VALID_OUTCOMES = new Set(['Completed', 'Stopped', 'Unplanned']);
 
 export const TASKS_MASTER_HEADERS = [
   'Task ID',
@@ -409,7 +410,7 @@ export function validateAndParsePulledSheetData(rawData, { expectedSheetId }) {
         !date ||
         !/^\d{4}-\d{2}$/.test(month) ||
         !taskTitle ||
-        !VALID_PRIORITIES.has(priority) ||
+        !VALID_LOG_PRIORITIES.has(priority) ||
         initialEffortMins === null ||
         remainingBeforeMins === null ||
         workedSessionMins === null ||

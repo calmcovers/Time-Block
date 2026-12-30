@@ -18,8 +18,9 @@ export function buildMonthlyReport(workLogs, scheduleSummary, selectedMonth) {
   const totalWorkedMins = rows.reduce((sum, r) => sum + (r.workedSessionMins || 0), 0);
   const completedCount = rows.filter((r) => r.outcome === 'Completed').length;
   const stoppedCount = rows.filter((r) => r.outcome === 'Stopped').length;
+  const unplannedCount = rows.filter((r) => r.outcome === 'Unplanned').length;
 
-  const priorityMins = { High: 0, Medium: 0, Low: 0 };
+  const priorityMins = { High: 0, Medium: 0, Low: 0, Unplanned: 0 };
   for (const r of rows) {
     if (priorityMins[r.priority] !== undefined) {
       priorityMins[r.priority] += r.workedSessionMins || 0;
@@ -45,11 +46,13 @@ export function buildMonthlyReport(workLogs, scheduleSummary, selectedMonth) {
     { label: 'High Priority', value: priorityMins.High, color: '#ef4444' },
     { label: 'Medium Priority', value: priorityMins.Medium, color: '#f59e0b' },
     { label: 'Low Priority', value: priorityMins.Low, color: '#14b8a6' },
+    { label: 'Unplanned', value: priorityMins.Unplanned, color: '#64748b' },
   ];
 
   const outcomePie = [
     { label: 'Completed', value: completedCount, color: '#22c55e' },
     { label: 'Stopped (Carry-over)', value: stoppedCount, color: '#8b5cf6' },
+    { label: 'Unplanned', value: unplannedCount, color: '#64748b' },
   ];
 
   const utilizationPie = [
