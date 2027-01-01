@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tempoblock-shell-v2';
+const CACHE_NAME = 'tempoblock-shell-v3';
 
 const APP_SHELL = [
   './',

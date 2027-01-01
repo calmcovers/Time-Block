@@ -418,6 +418,87 @@ function openQuickSlotModal(presetDate) {
   });
 }
 
+function openUnplannedEventModal(presetDate) {
+  const { now } = getScheduleContext();
+  const weekDates = getComingWeekDates(now.date);
+  const dateOptions = weekDates
+    .map(
+      (d) =>
+        `<option value="${d.date}" ${d.date === (presetDate || now.date) ? 'selected' : ''}>${d.dayShort}, ${
+          d.monthShort
+        } ${d.dayNum} (${d.date})</option>`
+    )
+    .join('');
+
+  openModal((card) => {
+    card.innerHTML = `
+      <div class="modal-header">
+        <h2>Log Unplanned Event</h2>
+        <button id="up-cancel-btn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+      </div>
+      <div class="day-meta" style="margin-bottom:10px;">
+        Records off-list work directly into your logs &amp; reports without needing an availability slot or polluting your Task Pool.
+      </div>
+      <form id="unplanned-event-form">
+        <div class="form-group">
+          <label for="up-date">Day</label>
+          <select id="up-date" class="select-input">${dateOptions}</select>
+        </div>
+        <div class="form-group">
+          <label for="up-title">What did you do?</label>
+          <input id="up-title" class="text-input" type="text" placeholder="e.g. Unexpected call, errand, distraction" required />
+        </div>
+        <div class="form-group">
+          <label for="up-worked">Worked (minutes)</label>
+          <div class="quick-chips" style="margin-bottom:6px;">
+            ${[15, 30, 45, 60]
+              .map((m) => `<button type="button" class="chip" data-up-worked="${m}">${m}m</button>`)
+              .join('')}
+          </div>
+          <input id="up-worked" class="text-input" type="number" min="1" max="1440" value="30" required />
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="submit" class="btn btn-danger">Log Unplanned Event</button>
+        </div>
+      </form>
+    `;
+
+    const workedInput = card.querySelector('#up-worked');
+    card.querySelectorAll('[data-up-worked]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (workedInput) workedInput.value = btn.dataset.upWorked;
+      });
+    });
+
+    card.querySelector('#up-cancel-btn')?.addEventListener('click', closeModal);
+    card.querySelector('#up-title')?.focus();
+
+    card.querySelector('#unplanned-event-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = card.querySelector('#up-date').value;
+      const title = card.querySelector('#up-title').value.trim();
+      const workedMins = Number(workedInput.value);
+      if (!title || !Number.isFinite(workedMins) || workedMins <= 0) {
+        showToast('Enter what you did and valid worked minutes.');
+        return;
+      }
+      const res = logUnplannedWorkSession(state, {
+        title,
+        workedSessionMins: workedMins,
+        nowDate: new Date(),
+        targetDateStr: date,
+        slotId: null,
+      });
+      saveState(res.state);
+      closeModal();
+      showToast(
+        `Logged unplanned "${res.logRow.taskTitle}" (${res.logRow.workedSessionMins}m) on ${res.logRow.date}`
+      );
+      renderAll();
+    });
+  });
+}
+
 function openManualTaskModal() {
   openModal((card) => {
     card.innerHTML = `
@@ -690,6 +771,8 @@ function handleCalendarAction(action, payload) {
     openQuickSlotModal();
   } else if (action === 'add-slot-day') {
     openQuickSlotModal(payload.date);
+  } else if (action === 'log-unplanned-day') {
+    openUnplannedEventModal(payload.date);
   } else if (action === 'delete-slot') {
     saveState({ ...state, slots: state.slots.filter((s) => s.id !== payload.slotId) });
     showToast('Slot removed & calendar updated');

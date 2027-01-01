@@ -206,7 +206,8 @@ export function renderCalendarTab(container, { state, schedule, onAction }) {
             </div>
             <div style="display:flex;align-items:center;gap:5px;">
               ${day.isToday ? `<span class="day-badge">Today</span>` : ''}
-              <button class="btn btn-secondary btn-sm" data-cal-action="add-slot-day" data-date="${day.date}" title="Add slot on ${day.dayShort}">+</button>
+              <button class="btn btn-danger btn-sm day-icon-btn" data-cal-action="log-unplanned-day" data-date="${day.date}" title="Log unplanned event on ${day.dayShort}" aria-label="Log unplanned event on ${day.dayShort}">!</button>
+              <button class="btn btn-secondary btn-sm day-icon-btn" data-cal-action="add-slot-day" data-date="${day.date}" title="Add slot on ${day.dayShort}" aria-label="Add slot on ${day.dayShort}">+</button>
             </div>
           </div>
           ${slotItems}
